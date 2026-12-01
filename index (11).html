@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Funil · Retrospectiva 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   CORES — troque aqui para mudar o visual da página toda
+   ========================================================= */
+:root{
+  --fundo:        #0E0F13;  /* fundo da página */
+  --cartao:       #17191F;  /* fundo dos cartões */
+  --borda:        #262933;  /* linhas e bordas */
+  --texto:        #F3F4F6;  /* texto principal */
+  --texto-suave:  #9AA0AE;  /* textos de apoio */
+  --etapa-1:      #3B3F4C;  /* "Ainda não acessou" (cinza: quem falta) */
+  --etapa-2:      #7C5CFF;  /* "Acessou a retrospectiva" */
+  --etapa-3:      #2FD0A5;  /* "Assistiu uma aula" */
+  --etapa-4:      #FFC24B;  /* "Viu a retro liberada" (fundo da ampulheta) */
+  --botao:        #7C5CFF;  /* botão Atualizar */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fundo);color:var(--texto);font-family:Inter,system-ui,sans-serif;padding:32px 20px 60px}
+.wrap{max-width:980px;margin:0 auto}
+
+/* Cabeçalho */
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--texto-suave);font-size:14px;margin-top:4px}
+.acoes{display:flex;align-items:center;gap:14px}
+.atualizado{color:var(--texto-suave);font-size:13px;text-align:right;line-height:1.4}
+.atualizado b{color:var(--texto);font-weight:600}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px}
+.btn-atualizar{background:var(--botao);color:#fff;font-weight:600;font-size:14px;padding:11px 18px;display:flex;gap:8px;align-items:center}
+.btn-atualizar:disabled{opacity:.6;cursor:wait}
+.btn-atualizar .giro{display:inline-block}
+.btn-atualizar.carregando .giro{animation:giro 1s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+
+/* Cartões */
+.cartao{background:var(--cartao);border:1px solid var(--borda);border-radius:16px;padding:24px}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.titulo-cartao{font-size:13px;font-weight:600;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.06em;margin-bottom:18px}
+
+/* Funil */
+.etapa{display:flex;flex-direction:column;align-items:center;margin:0 auto}
+.barra{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-radius:12px;color:#0E0F13;font-weight:700;transition:width .6s ease;min-width:240px;max-width:100%}
+.barra .nome{font-size:14px}
+.barra .num{font-size:22px;font-weight:800}
+.barra.escura{color:var(--texto)}
+.ligacao{color:var(--texto-suave);font-size:12px;padding:6px 0;text-align:center}
+.ligacao b{color:var(--texto)}
+.pescoco{width:2px;height:22px;background:var(--borda);margin:0 auto}
+.divisao{display:flex;gap:10px;width:100%}
+.divisao .barra{flex:1;min-width:0}
+@media(max-width:520px){.divisao{flex-direction:column}.divisao .barra{flex:none !important}}
+.voltou{margin-top:10px;font-size:13px;color:var(--texto-suave);text-align:center}
+.voltou b{color:var(--etapa-4)}
+
+/* Números de apoio */
+.kpi{padding:16px 0;border-bottom:1px solid var(--borda)}
+.kpi:last-child{border-bottom:0}
+.kpi .v{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.kpi .l{font-size:13px;color:var(--texto-suave);margin-top:2px}
+.kpi .n{font-size:12px;color:var(--texto-suave);margin-top:6px;opacity:.8}
+
+/* Listas para disparo */
+.listas{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:820px){.listas{grid-template-columns:1fr}}
+.lista h2{font-size:16px;font-weight:700}
+.lista p{font-size:13px;color:var(--texto-suave);margin:6px 0 16px;line-height:1.45}
+.btn-baixar{background:transparent;color:var(--texto);border:1px solid var(--borda);padding:10px 16px;font-weight:600;font-size:14px}
+.btn-baixar:hover{border-color:var(--texto-suave)}
+.erro{background:#3a1d22;border:1px solid #6b2a33;color:#ffb4bd;padding:12px 16px;border-radius:10px;margin-bottom:16px;display:none;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Funil da Retrospectiva 2026</h1>
+      <div class="sub">Quem abriu, quem assistiu aula em dezembro e quem voltou para ver a retro liberada</div>
+    </div>
+    <div class="acoes">
+      <div class="atualizado" id="atualizado">Carregando…</div>
+      <button class="btn-atualizar" id="btnAtualizar"><span class="giro">↻</span> Atualizar</button>
+    </div>
+  </header>
+
+  <div class="erro" id="erro"></div>
+
+  <div class="grid">
+    <!-- FUNIL + AMPULHETA -->
+    <div class="cartao">
+      <div class="titulo-cartao">Funil</div>
+      <div id="funil"></div>
+    </div>
+
+    <!-- NÚMEROS DE APOIO -->
+    <div class="cartao">
+      <div class="titulo-cartao">Comportamento</div>
+      <div class="kpi"><div class="v" id="kEspera">–</div><div class="l">Tempo mediano da trava até a 1ª aula</div><div class="n" id="kEsperaN"></div></div>
+      <div class="kpi"><div class="v" id="kFim">–</div><div class="l">Viram a retrospectiva até o card final</div></div>
+      <div class="kpi"><div class="v" id="kCompart">–</div><div class="l">Compartilharam</div><div class="n" id="kCompartN"></div></div>
+    </div>
+  </div>
+
+  <!-- LISTAS PARA DISPARO -->
+  <div class="listas">
+    <div class="cartao lista">
+      <h2>Acessou e não viu aula</h2>
+      <p>Abriram a retrospectiva, ficaram travados e ainda não assistiram aula em dezembro.</p>
+      <button class="btn-baixar" data-lista="acessou_sem_aula">⬇ Baixar CSV (<span id="nSemAula">–</span>)</button>
+    </div>
+    <div class="cartao lista">
+      <h2>Ainda não acessou</h2>
+      <p>Têm retrospectiva gerada, mas ainda não abriram a página.</p>
+      <button class="btn-baixar" data-lista="nao_acessou">⬇ Baixar CSV (<span id="nNaoAcessou">–</span>)</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   CONFIG — conexão com o Supabase (projeto Clientes B2B)
+   ========================================================= */
+const CONFIG = {
+  SUPABASE_URL: "https://rovzsgbbrjbkbjbakwap.supabase.co",
+  SUPABASE_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvdnpzZ2Jicmpia2JqYmFrd2FwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwMjc5MDgsImV4cCI6MjA5NjYwMzkwOH0.U0jZMoTp-h-fFwg0Dz8PJQwQkGliiT6ksnO7PrNZhp0", // chave pública (anon)
+  RELER_A_CADA_MIN: 5,          // a página relê a última foto sozinha a cada X minutos
+  FUSO: "America/Recife"        // fuso do "atualizado em"
+};
+// O cálculo roda no Supabase a cada hora (pg_cron "retro2026-funil-hora", minuto 7).
+// O botão "Atualizar" chama retro2026_funil_atualizar(), que recalcula na hora.
+
+let foto = null; // última foto carregada
+
+/* Chama uma função (RPC) do Supabase */
+async function rpc(nome){
+  const r = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/${nome}`, {
+    method: "POST",
+    headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: `Bearer ${CONFIG.SUPABASE_KEY}`, "Content-Type": "application/json" },
+    body: "{}"
+  });
+  if(!r.ok) throw new Error(`Erro ${r.status} ao chamar ${nome}`);
+  return r.json();
+}
+
+const fmt = n => (n ?? 0).toLocaleString("pt-BR");
+const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+
+/* Desenha o funil. Largura das barras proporcional à base, com mínimo para caber o texto. */
+function desenhar(f){
+  const s = f.resumo;
+  const larg = n => Math.max(8, n / s.base * 100) + "%";
+
+  document.getElementById("funil").innerHTML = `
+    <div class="etapa" style="width:100%">
+      <div class="divisao">
+        <div class="barra escura" style="background:var(--etapa-1);flex:${Math.max(s.nao_acessou,1)}"><span class="nome">Ainda não viu</span><span class="num">${fmt(s.nao_acessou)}</span></div>
+        <div class="barra" style="background:var(--etapa-2);flex:${Math.max(s.acessou, s.base*0.35)}"><span class="nome">Acessou</span><span class="num">${fmt(s.acessou)}</span></div>
+      </div>
+      <div class="ligacao"><b>${pct(s.acessou, s.base)}</b> de ${fmt(s.base)} alunos com retrospectiva já acessaram</div>
+    </div>
+
+    <div class="etapa" style="width:${larg(s.assistiu_aula)}">
+      <div class="barra" style="background:var(--etapa-3);width:100%"><span class="nome">Assistiu uma aula</span><span class="num">${fmt(s.assistiu_aula)}</span></div>
+    </div>
+    <div class="ligacao"><b>${pct(s.assistiu_aula, s.acessou)}</b> de quem acessou assistiu aula em dezembro</div>
+
+    <div class="pescoco"></div>
+
+    <div class="etapa" style="width:${larg(s.viu_liberada)}">
+      <div class="barra" style="background:var(--etapa-4);width:100%"><span class="nome">Viu a retro liberada</span><span class="num">${fmt(s.viu_liberada)}</span></div>
+    </div>
+    <div class="ligacao"><b>${pct(s.viu_liberada, s.assistiu_aula)}</b> de quem assistiu aula abriu a retro liberada</div>
+    <div class="voltou"><b>${fmt(s.voltou)}</b> ${s.voltou === 1 ? "pessoa foi travada, assistiu aula e voltou" : "pessoas foram travadas, assistiram aula e voltaram"}</div>
+  `;
+
+  document.getElementById("kEspera").textContent = s.espera_mediana_h == null ? "–" : (s.espera_mediana_h < 24 ? `${String(s.espera_mediana_h).replace(".", ",")} h` : `${(s.espera_mediana_h/24).toFixed(1).replace(".", ",")} dias`);
+  document.getElementById("kEsperaN").textContent = `base: ${fmt(s.espera_n)} ${s.espera_n === 1 ? "pessoa travada que depois assistiu aula" : "pessoas travadas que depois assistiram aula"}`;
+  document.getElementById("kFim").textContent = fmt(s.viu_ate_o_fim);
+  document.getElementById("kCompart").textContent = fmt(s.compartilhou);
+  document.getElementById("kCompartN").textContent = s.compartilhou ? "" : "a página da retro ainda não registra o evento \"compartilhou\"";
+
+  document.getElementById("nSemAula").textContent = fmt(f.acessou_sem_aula.length);
+  document.getElementById("nNaoAcessou").textContent = fmt(f.nao_acessou.length);
+
+  const quando = new Date(f.calculado_em).toLocaleString("pt-BR", { timeZone: CONFIG.FUSO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  document.getElementById("atualizado").innerHTML = `Atualizado em <b>${quando}</b><br>${f.origem === "botao" ? "pelo botão" : "automático, a cada hora"}`;
+}
+
+async function carregar(nomeRpc){
+  const btn = document.getElementById("btnAtualizar");
+  const erro = document.getElementById("erro");
+  try{
+    if(nomeRpc === "retro2026_funil_atualizar"){ btn.disabled = true; btn.classList.add("carregando"); }
+    foto = await rpc(nomeRpc);
+    erro.style.display = "none";
+    desenhar(foto);
+  }catch(e){
+    erro.textContent = "Não consegui buscar os dados: " + e.message;
+    erro.style.display = "block";
+  }finally{
+    btn.disabled = false; btn.classList.remove("carregando");
+  }
+}
+
+/* CSV com ";" e acento certo, para abrir direto no Excel */
+function baixar(lista){
+  if(!foto) return;
+  const linhas = [["nome","email"], ...foto[lista].map(p => [p.nome, p.email])];
+  const csv = linhas.map(l => l.map(c => `"${String(c ?? "").replace(/"/g,'""')}"`).join(";")).join("\r\n");
+  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+  const dia = new Date(foto.calculado_em).toLocaleDateString("sv-SE", { timeZone: CONFIG.FUSO });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `retro2026_${lista}_${dia}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+document.getElementById("btnAtualizar").onclick = () => carregar("retro2026_funil_atualizar");
+document.querySelectorAll("[data-lista]").forEach(b => b.onclick = () => baixar(b.dataset.lista));
+
+carregar("retro2026_funil_ler");
+setInterval(() => carregar("retro2026_funil_ler"), CONFIG.RELER_A_CADA_MIN * 60 * 1000);
+</script>
+</body>
+</html>
