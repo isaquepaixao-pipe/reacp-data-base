@@ -226,7 +226,34 @@ function baixar(lista){
   URL.revokeObjectURL(a.href);
 }
 
-document.getElementById("btnAtualizar").onclick = () => carregar("retro2026_funil_atualizar");
+/* Botão "Atualizar": pede o cálculo ao Supabase (instantâneo) e fica relendo
+   a cada 3 s até a foto nova chegar. O cálculo roda num job do pg_cron
+   ("retro2026-funil-pedido", a cada 10 s), então leva de 5 a 20 s. */
+async function atualizarAgora(){
+  const btn = document.getElementById("btnAtualizar");
+  const erro = document.getElementById("erro");
+  btn.disabled = true; btn.classList.add("carregando");
+  btn.lastChild.textContent = " Atualizando…";
+  try{
+    const r = await rpc("retro2026_funil_atualizar");
+    const antes = r.calculado_em;
+    const pediu = r.pedido_em && new Date(r.pedido_em) > new Date(r.calculado_em);
+    if(!pediu){ foto = r; desenhar(r); }              // acabou de calcular: mostra a foto atual
+    for(let i = 0; pediu && i < 20; i++){             // até ~60 s
+      await new Promise(r => setTimeout(r, 3000));
+      const f = await rpc("retro2026_funil_ler");
+      if(f.calculado_em !== antes){ foto = f; desenhar(f); break; }
+    }
+    erro.style.display = "none";
+  }catch(e){
+    erro.textContent = "Não consegui atualizar: " + e.message;
+    erro.style.display = "block";
+  }finally{
+    btn.disabled = false; btn.classList.remove("carregando");
+    btn.lastChild.textContent = " Atualizar";
+  }
+}
+document.getElementById("btnAtualizar").onclick = atualizarAgora;
 document.querySelectorAll("[data-lista]").forEach(b => b.onclick = () => baixar(b.dataset.lista));
 
 carregar("retro2026_funil_ler");
